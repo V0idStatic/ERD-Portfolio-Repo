@@ -100,7 +100,7 @@ html, body, #root, .react-flow, .react-flow__pane, .react-flow__background,
   --xy-background-pattern-dots-color-default: #dbe3eb;
   --xy-background-pattern-lines-color-default: #e8eef4;
   --xy-background-pattern-cross-color-default: #dbe3eb;
-  --xy-edge-stroke-default: #dce4ec;
+  --xy-edge-stroke-default: #000000;
   --xy-edge-stroke-selected-default: #06b6d4;
   --xy-edge-stroke-selected: #06b6d4;
   --xy-minimap-background-color-default: #ffffff;
@@ -124,19 +124,30 @@ html, body, #root, .react-flow, .react-flow__pane, .react-flow__background,
    ========================================================================== */
 
 /* Unhighlighted relationship line color */
+.react-flow__edge:not(.selected) .react-flow__edge-path:not(._hovered_y0tge_12),
 ._edge_y0tge_1:not(._hovered_y0tge_12) {
-  stroke: #d5dde3;
+  stroke: #000000 !important;
+}
+
+/* Unhighlighted relationship markers */
+#zeroOrOneLeft,
+#zeroOrOneRight,
+#zeroOrManyLeft {
+  color: #000000 !important;
+}
+
+#zeroOrOneLeft [fill="currentColor"],
+#zeroOrOneRight [fill="currentColor"],
+#zeroOrManyLeft [fill="currentColor"] {
+  fill: #000000 !important;
 }
 
 /* Highlighted relationship line color */
-._edge_y0tge_1._hovered_y0tge_12 {
-  stroke: #06b6d4;
-}
-
+._edge_y0tge_1._hovered_y0tge_12,
 .react-flow__edge.selected .react-flow__edge-path,
 .react-flow__edge.selectable:focus .react-flow__edge-path,
 .react-flow__edge.selectable:focus-visible .react-flow__edge-path {
-  stroke: #06b6d4;
+  stroke: #06b6d4 !important;
 }
 
 /* ==========================================================================
@@ -198,4 +209,56 @@ html, body, #root, .react-flow, .react-flow__pane, .react-flow__background,
 [aria-label="Foreign Key"] {
   color: #06b6d4 !important;
   stroke: #06b6d4 !important;
+}
+
+/* ==========================================================================
+   Typography: Bold & larger column and table names for clear screenshots
+   ========================================================================== */
+
+/* Table card headers / table names */
+._container_1p5e4_27,
+[class*="_container_1p5e4_"],
+._name_1p5e4_56,
+[class*="_name_1p5e4_"] {
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  color: #0f172a !important;
+  letter-spacing: -0.01em;
+}
+
+/* Column row wrapper on table cards */
+._columnWrapper_1iyaa_35,
+[class*="_columnWrapper_"] {
+  font-size: 14px !important;
+  padding-top: 6px !important;
+  padding-bottom: 6px !important;
+}
+
+/* Column names: bolder, larger, high-contrast dark */
+._columnNameWrapper_1iyaa_73,
+[class*="_columnNameWrapper_"] {
+  font-size: 14px !important;
+}
+
+._columnNameWrapper_1iyaa_73 > span:first-child,
+[class*="_columnNameWrapper_"] > span:first-child {
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  color: #0f172a !important;
+  letter-spacing: -0.01em;
+}
+
+/* Column data types */
+._columnType_1iyaa_84,
+[class*="_columnType_"] {
+  font-size: 12px !important;
+  font-weight: 500 !important;
+}
+
+/* Details drawer column names */
+._text_1utem_6,
+[class*="_text_1utem_"] {
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  color: #0f172a !important;
 }

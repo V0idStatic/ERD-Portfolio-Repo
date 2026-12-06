@@ -7602,3 +7602,16 @@ drop view if exists "postgres"."analytics"."vw_column_lineage__dbt_backup" casca
 [0m13:17:44.951730 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'invocation', 'label': 'end', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001E683DB38A0>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001E68518C380>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001E684FB4350>]}
 [0m13:17:44.952408 [debug] [MainThread]: Flushing usage events
 [0m13:17:46.894035 [debug] [MainThread]: An error was encountered while trying to flush usage events
+[0m23:21:39.226825 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'invocation', 'label': 'start', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x0000025076CBD6A0>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x0000025073AC7610>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000002507804FED0>]}
+
+
+============================== 23:21:39.232554 | 85b62d14-9339-4600-b2b0-09f0e3f139e1 ==============================
+[0m23:21:39.232554 [info ] [MainThread]: Running with dbt=1.11.8
+[0m23:21:39.233205 [debug] [MainThread]: running dbt with arguments {'static_parser': 'True', 'no_print': 'None', 'version_check': 'True', 'target_path': 'None', 'warn_error_options': 'WarnErrorOptionsV2(error=[], warn=[], silence=[])', 'printer_width': '80', 'write_json': 'True', 'introspect': 'True', 'log_cache_events': 'False', 'empty': 'None', 'cache_selected_only': 'False', 'log_format': 'default', 'debug': 'False', 'fail_fast': 'False', 'partial_parse': 'True', 'send_anonymous_usage_stats': 'True', 'quiet': 'False', 'warn_error': 'None', 'profiles_dir': 'c:\\Users\\YEN YEN\\Desktop\\ERD\\ERD-Portfolio-Repo\\LemmaAI_ERD\\dbt_collieai', 'invocation_command': 'dbt ', 'indirect_selection': 'eager', 'use_colors': 'True', 'use_experimental_parser': 'False', 'log_path': 'c:\\Users\\YEN YEN\\Desktop\\ERD\\ERD-Portfolio-Repo\\LemmaAI_ERD\\dbt_collieai\\logs'}
+[0m23:21:39.429586 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'project_id', 'label': '85b62d14-9339-4600-b2b0-09f0e3f139e1', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x0000025077361E00>]}
+[0m23:21:39.475739 [info ] [MainThread]: Warning: No packages were found in packages.yml
+[0m23:21:39.477313 [info ] [MainThread]: Warning: No packages were found in packages.yml
+[0m23:21:39.478209 [debug] [MainThread]: Command `cli deps` succeeded at 23:21:39.478070 after 0.45 seconds
+[0m23:21:39.478579 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'invocation', 'label': 'end', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x0000025077EA38A0>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x00000250792CC380>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x00000250790A4350>]}
+[0m23:21:39.478886 [debug] [MainThread]: Flushing usage events
+[0m23:21:40.627077 [debug] [MainThread]: An error was encountered while trying to flush usage events
