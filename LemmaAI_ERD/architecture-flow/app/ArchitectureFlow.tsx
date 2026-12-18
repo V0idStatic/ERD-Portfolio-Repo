@@ -150,7 +150,11 @@ type NodeShape =
   | "text"
   | "comment"
   | "group";
-type DocsExportMode = "readable" | "full-design";
+const docsPaperSizes = {
+  "landscape-letter": { width: 3000, height: 2250, label: "Letter landscape" },
+  "landscape-a4": { width: 3208, height: 2180, label: "A4 landscape" },
+};
+type DocsExportMode = "full-design" | keyof typeof docsPaperSizes;
 type DiagramPage = { id: string; name: string; deletedAt?: string };
 type DiagramCommentReply = { id: string; author: string; text: string; createdAt: string };
 type DiagramComment = {
@@ -1180,6 +1184,9 @@ function ArchitectureNodeCard({ id, data, selected, width, height }: NodeProps<A
               )
             ) : data.shape === "database" ? (
               <>
+                {[Position.Top, Position.Right, Position.Bottom, Position.Left].map((side) => (
+                  <Handle key={side} className="side-handle fallback-handle" type="source" position={side} id={side} />
+                ))}
                 {namedErdColumns.map((column, index) => {
                   const top = data.erdExpanded ? 52 + index * 28 + 14 : 26;
                   return (
@@ -1692,6 +1699,7 @@ function FlowingConnectorEdge({
     labelPosition?: EdgeBend;
     onLabelPositionChange?: (position?: EdgeBend) => void;
     labelOrientation?: EdgeLabelOrientation;
+    keepLabelSize?: boolean;
     onSelect?: () => void;
     _flowDuration?: number;
     lineStyle?: ConnectorLineStyle;
@@ -1898,12 +1906,12 @@ function FlowingConnectorEdge({
     const availableSpan = totalSpan - startClr - endClr - margin;
 
     let effSize = labelFontSize;
-    if (availableSpan >= 40 && rawWidth > availableSpan) {
+    if (!edgeData.keepLabelSize && availableSpan >= 40 && rawWidth > availableSpan) {
       effSize = Math.max(8, Math.min(labelFontSize, Math.floor(labelFontSize * (availableSpan / rawWidth))));
     }
     const scaledWidth = effSize === labelFontSize ? rawWidth : measureLabelTextWidth(String(label), effSize, labelStyle?.fontWeight);
     return { effectiveFontSize: effSize, measuredTextWidth: scaledWidth };
-  }, [label, labelFontSize, labelStyle?.fontWeight, isVerticalConnection, sourceX, sourceY, targetX, targetY, hasMarker]);
+  }, [label, labelFontSize, labelStyle?.fontWeight, isVerticalConnection, sourceX, sourceY, targetX, targetY, hasMarker, edgeData.keepLabelSize]);
 
   const labelPosition = useMemo(() => {
     // A dragged label is already projected onto the connector. Keep that
@@ -2265,7 +2273,7 @@ const getLegendFrame = (allNodes: ArchitectureNode[], nodeIds: string[]) => {
   };
 };
 
-const synchronizeLegendKey = (allNodes: ArchitectureNode[]) => {
+const synchronizeLegendKey = (allNodes: ArchitectureNode[]): ArchitectureNode[] => {
   const legends = allNodes.filter((node) => node.data.shape === "legend");
   const existingKey = allNodes.find((node) => node.data.shape === "legend-key");
   const withoutKey = allNodes.filter((node) => node.data.shape !== "legend-key");
@@ -2317,7 +2325,7 @@ const synchronizeLegendKey = (allNodes: ArchitectureNode[]) => {
   ];
 };
 
-const initialNodes: ArchitectureNode[] = [
+const starterNodes: ArchitectureNode[] = [
   n("start", 910, 10, "Start", "Student opens CollieAI", "terminal", "play", "emerald"),
   n("app", 875, 135, "Parent / Teacher App", "React · Expo · Next.js candidate", "service", "app", "cyan"),
   n("input", 850, 285, "Multimodal Input", "Text · selected object · voice · image", "service", "input", "violet"),
@@ -2400,7 +2408,7 @@ const normalizeEdgeStyles = (edgesToNormalize: Edge[]): Edge[] =>
     };
   });
 
-const initialEdges: Edge[] = [
+const starterEdges: Edge[] = [
   edge("e1", "start", "app"),
   edge("e2", "app", "input"),
   edge("e3", "input", "media"),
@@ -2438,6 +2446,346 @@ const initialEdges: Edge[] = [
   edge("e35", "continue", "end", "No", false, "de2-2"),
   edge("e36", "continue", "input", "Yes · next turn", true, "de0-2", "right-0"),
 ];
+
+type CollieNodeCenter = [x: number, y: number];
+type ColliePortSide = "top" | "right" | "bottom" | "left";
+type ColliePort = ColliePortSide | `${ColliePortSide}-${number}`;
+type CollieLandscapeRoute = [source: ColliePort, target: ColliePort, joints?: CollieNodeCenter[], label?: CollieNodeCenter];
+
+// Close up the columns for a paper-shaped landscape while keeping text at its full size.
+const collieLandscapeX = (x: number) => x * 0.70;
+
+// Centers leave room for connector labels between cards and for the return
+// path outside the four sections.
+const collieLandscapeSections: {
+  id: string;
+  label: string;
+  color: string;
+  frame: [number, number, number, number];
+  centers: Record<string, CollieNodeCenter>;
+}[] = [
+  {
+    id: "interface", label: "User Interface", color: "#91aab2",
+    frame: [40, 70, 264, 746],
+    centers: {
+      start: [172, 175], app: [172, 300], input: [172, 425], media: [172, 560], storage: [172, 735],
+    },
+  },
+  {
+    id: "application", label: "Application Services", color: "#0ea5c6",
+    frame: [368, 70, 942, 914],
+    centers: {
+      api: [500, 175], session: [800, 175], classifier: [1100, 175], response: [800, 350],
+      "answer-check": [570, 515], "help-check": [1050, 515],
+      correct: [487, 704], wrong: [720, 704], help: [952, 704], redirect: [1185, 704],
+      router: [800, 915], "events-db": [1145, 915],
+    },
+  },
+  {
+    id: "analytics", label: "Automation and Machine Learning", color: "#a270bd",
+    frame: [1375, 70, 1005, 554],
+    centers: {
+      n8n: [1515, 175], feature: [1785, 175], ml: [2055, 175], intervention: [2055, 330],
+      plan: [1785, 465], alert: [1515, 465], "prediction-db": [2240, 465], dashboard: [2240, 564],
+    },
+  },
+  {
+    id: "adaptive", label: "Adaptive AI Services", color: "#d46cc7",
+    frame: [1375, 652, 1005, 540],
+    centers: {
+      engine: [1515, 755], "adaptive-feature": [1785, 755], tutor: [2055, 755],
+      memory: [1785, 940], "adaptive-ui": [2055, 940], continue: [1930, 1110], end: [2270, 1110],
+    },
+  },
+];
+
+const collieLandscapeCenters = new Map<string, CollieNodeCenter>(
+  collieLandscapeSections.flatMap(({ centers }) => Object.entries<CollieNodeCenter>(centers)),
+);
+
+const collieLandscapeRoutes: Record<string, CollieLandscapeRoute> = {
+  "start:app": ["bottom", "top"],
+  "app:input": ["bottom", "top"],
+  "input:media": ["bottom", "top"],
+  "media:storage": ["bottom", "top", undefined, [172, 640]],
+  "media:api": ["right", "left", [[323, 560], [323, 175]], [323, 505]],
+  "storage:api": ["right", "bottom", [[347, 735], [347, 235], [500, 235]], [440, 235]],
+  "api:session": ["right", "left"],
+  "session:classifier": ["right", "left"],
+  "classifier:response": ["bottom", "right"],
+  "response:answer-check": ["left", "top", undefined, [570, 397]],
+  "response:help-check": ["bottom", "top", [[800, 432], [1050, 432]], [928, 432]],
+  "answer-check:correct": ["bottom", "top", [[570, 619], [487, 619]], [525, 619]],
+  "answer-check:wrong": ["right", "top", undefined, [720, 573]],
+  "help-check:help": ["bottom", "top", [[1050, 619], [952, 619]], [1000, 619]],
+  "help-check:redirect": ["right", "top", undefined, [1185, 573]],
+  "correct:router": ["bottom", "top-0", [[487, 847], [720, 847]]],
+  "wrong:router": ["bottom", "top-1", [[720, 808], [773, 808]]],
+  "help:router": ["bottom", "top-2", [[952, 808], [827, 808]]],
+  "redirect:router": ["bottom", "top-3", [[1185, 847], [880, 847]]],
+  "router:events-db": ["right", "left"],
+  "events-db:n8n": ["right", "left", [[1332, 915], [1332, 175]], [1332, 281]],
+  "events-db:engine": ["right", "left", [[1352, 915], [1352, 755]], [1352, 813]],
+  "n8n:feature": ["right", "left"],
+  "feature:ml": ["right", "left"],
+  "ml:intervention": ["bottom", "top"],
+  "ml:prediction-db": ["right", "top"],
+  "intervention:plan": ["left", "top", undefined, [1880, 330]],
+  "plan:alert": ["left", "right"],
+  "intervention:prediction-db": ["right", "left", [[2190, 330], [2190, 400], [2098, 400], [2098, 465]], [2150, 400]],
+  "prediction-db:dashboard": ["bottom", "top"],
+  "engine:adaptive-feature": ["right", "left"],
+  "adaptive-feature:tutor": ["right", "left"],
+  "tutor:memory": ["bottom", "top", [[2055, 826], [1785, 826]], [1920, 826]],
+  "tutor:adaptive-ui": ["right", "right", [[2223, 755], [2223, 940]]],
+  "memory:adaptive-ui": ["right", "left"],
+  "adaptive-ui:continue": ["bottom", "top"],
+  "continue:end": ["right", "left"],
+  "continue:input": ["bottom", "left", [[1930, 1231], [14, 1231], [14, 425]], [1080, 1231]],
+};
+
+const collieLandscapeSizes: Partial<Record<NodeShape, [number, number]>> = {
+  decision: [166, 134], cloud: [164, 128], terminal: [138, 68], database: [169, 65], "data-store": [154, 98],
+};
+
+function layoutCollieArchitecture(nodes: ArchitectureNode[], edges: Edge[]): { nodes: ArchitectureNode[]; edges: Edge[] } {
+  const layoutId = (node: ArchitectureNode) =>
+    node.data.label.trim() === "Learning Event Database" ? "events-db" : node.id;
+  const ids = new Map(nodes.filter((node) => !node.parentId).map((node) => [node.id, layoutId(node)]));
+  const positioned = nodes.map((node) => {
+    const id = ids.get(node.id) ?? "";
+    const center = collieLandscapeCenters.get(id);
+    if (!center) return node;
+    const [width, compactHeight] = collieLandscapeSizes[node.data.shape] ?? [148, 92];
+    const height = node.data.erdExpanded ? Math.max(compactHeight, nodeSize(node).height) : compactHeight;
+    return {
+      ...node,
+      position: { x: collieLandscapeX(center[0]) - width / 2, y: center[1] - height / 2 },
+      width, height, measured: { width, height },
+      style: { ...node.style, width, height },
+      className: "collie-landscape-component",
+      data: {
+        ...node.data,
+        titleSize: node.data.shape === "database" ? 18 : 21,
+        descriptionSize: 14,
+        showDescription: node.data.showDescription ?? false,
+        hideIcon: node.data.hideIcon ?? !(node.data.serviceLogo || node.data.serviceSymbol),
+        ...(id === "router" ? { topConnectorCount: 4 } : {}),
+      },
+    };
+  });
+
+  const usedLegends = new Set<string>();
+  const sections = collieLandscapeSections.flatMap(({ id, label, color, centers, frame }) => {
+    const members = positioned.filter((node) => Object.hasOwn(centers, ids.get(node.id) ?? ""));
+    if (!members.length) return [];
+    const memberIds = members.map((node) => node.id);
+    const saved = positioned.find((node) => node.data.shape === "legend" && !usedLegends.has(node.id) && (
+      node.data.label.toLowerCase() === label.toLowerCase() ||
+      (node.data.legendNodeIds ?? []).filter((member) => memberIds.includes(member)).length > memberIds.length / 2
+    ));
+    const legend = saved ?? n(`collie-section-${id}`, frame[0], frame[1], label, "", "legend", "dashboard", "cyan");
+    usedLegends.add(legend.id);
+    const [x, y, frameWidth, height] = frame;
+    const width = collieLandscapeX(frameWidth);
+    return [{
+      ...legend,
+      position: { x: collieLandscapeX(x), y },
+      width, height, measured: { width, height },
+      style: { ...legend.style, width, height, zIndex: -1 },
+      className: "collie-landscape-section",
+      data: {
+        ...legend.data,
+        legendColor: legend.data.legendColor ?? color,
+        legendOpacity: legend.data.legendOpacity ?? 0.075,
+        legendNodeIds: saved?.data.legendNodeIds ?? memberIds,
+        showAreaLabel: true,
+      },
+    }];
+  });
+  const arranged = synchronizeLegendKey([
+    ...sections,
+    ...positioned.filter((node) => !usedLegends.has(node.id)),
+    ...(positioned.some((node) => node.data.shape === "legend-key")
+      ? []
+      : [n("collie-landscape-key", 368, 1024, "Legend", "", "legend-key", "dashboard", "slate")]),
+  ]).map((node) => {
+    if (node.data.shape !== "legend-key") return node;
+    const width = collieLandscapeX(942);
+    const height = 142;
+    return {
+      ...node,
+      position: { x: collieLandscapeX(368), y: 1024 },
+      width, height, measured: { width, height },
+      style: { ...node.style, width, height },
+      className: "collie-landscape-key",
+      data: { ...node.data, legendOrientation: "horizontal" as const, rotation: 0 },
+    };
+  });
+
+  return {
+    nodes: arranged,
+    edges: edges.map((connector) => {
+      const route = collieLandscapeRoutes[`${ids.get(connector.source)}:${ids.get(connector.target)}`];
+      if (!route) return connector;
+      const [sourceHandle, targetHandle, joints, label] = route;
+      return {
+        ...connector,
+        sourceHandle, targetHandle,
+        labelStyle: { ...connector.labelStyle, fontSize: 20 },
+        data: {
+          ...connector.data, bend: undefined,
+          joints: joints?.map(([x, y]) => ({ x: collieLandscapeX(x), y })),
+          labelPosition: label && { x: collieLandscapeX(label[0]), y: label[1] },
+          labelOrientation: "horizontal",
+        },
+      };
+    }),
+  };
+}
+
+const { nodes: initialNodes, edges: initialEdges } = layoutCollieArchitecture(starterNodes, starterEdges);
+
+const revisedLandscapeGroups: {
+  label: string;
+  frame: [x: number, y: number, width: number, height: number];
+  cards: Record<string, [x: number, y: number, width: number, height?: number]>;
+}[] = [
+  {
+    label: "client applications", frame: [54, 143, 236, 370],
+    cards: {
+      "react native mobile app": [172, 238, 182],
+      "web browser": [172, 351, 182],
+      "supabase jwt sessions direct client access is rls scoped": [172, 451, 182, 88],
+    },
+  },
+  {
+    label: "vercel cloud", frame: [368, 143, 240, 370],
+    cards: {
+      "web backend server end points": [488, 238, 190, 80],
+      "web frontend": [488, 351, 182],
+      "analytics delivery": [488, 451, 182],
+    },
+  },
+  {
+    label: "vps server", frame: [716, 143, 510, 705],
+    cards: {
+      "1 trigger intake": [830, 238, 190], "2 normalize and route": [830, 348, 190],
+      "3 retrieve required data": [830, 458, 190], "4 invoke fastapi": [830, 568, 190],
+      "5 persist and respond": [830, 678, 190], "fastapi service": [1132, 568, 154],
+      "trusted server boundary": [1132, 678, 154, 80], "fastapi execution": [1132, 792, 154],
+    },
+  },
+  {
+    label: "external ai services", frame: [1275, 537, 193, 212],
+    cards: { n8n: [1386, 678, 118, 80] },
+  },
+  {
+    label: "supabase cloud", frame: [54, 556, 554, 187],
+    cards: {
+      "supabase auth": [145, 650, 142], "supabase storage": [330, 650, 153], "rls analytics views": [514, 650, 157, 80],
+    },
+  },
+  {
+    label: "pinecone cloud", frame: [216, 797, 228, 164],
+    cards: { "semantic vector index": [330, 909, 170] },
+  },
+];
+
+const revisedLandscapeRoutes: Record<string, CollieLandscapeRoute[]> = {
+  "react native mobile app:web backend server end points": [["right", "left", undefined, [328, 219]]],
+  "web browser:web frontend": [["right", "left"]],
+  "web backend server end points:1 trigger intake": [["right-0", "left-0"]],
+  "1 trigger intake:web backend server end points": [["left-1", "right-1"]],
+  "1 trigger intake:2 normalize and route": [["bottom", "top"]],
+  "2 normalize and route:3 retrieve required data": [["bottom", "top"]],
+  "3 retrieve required data:4 invoke fastapi": [["bottom", "top"]],
+  "4 invoke fastapi:5 persist and respond": [["bottom", "top"]],
+  "4 invoke fastapi:fastapi service": [["right", "left", undefined, [990, 549]]],
+  "5 persist and respond:trusted server boundary": [["right", "left", undefined, [990, 659]]],
+  "trusted server boundary:n8n": [["right-0", "left-0", undefined, [1268, 640]]],
+  "n8n:trusted server boundary": [["left-1", "right-1", undefined, [1268, 716]]],
+  "supabase auth:react native mobile app": [["left-0", "left", [[14, 632], [14, 238]], [48, 218]]],
+  "supabase auth:web browser": [["left-1", "left", [[33, 668], [33, 351]]]],
+  "3 retrieve required data:supabase storage": [
+    ["left-0", "bottom-2", [[682, 440], [682, 780], [350, 780]]],
+    ["left-1", "bottom-3", [[661, 476], [661, 759], [387, 759]]],
+  ],
+  "rls analytics views:analytics delivery": [["top", "bottom", [[514, 531], [488, 531]], [514, 550]]],
+  "fastapi execution:semantic vector index": [["bottom-0", "right-0", [[1094, 890], [430, 890]], [720, 890]]],
+  "semantic vector index:fastapi execution": [["right-1", "bottom-1", [[430, 928], [1170, 928]], [720, 928]]],
+  "semantic vector index:supabase storage": [["top", "bottom", [[330, 855], [455, 855], [455, 791], [330, 791]]]],
+};
+
+const revisedLandscapeName = (label: string) => label.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
+function layoutRevisedArchitecture(nodes: ArchitectureNode[], edges: Edge[]) {
+  const names = new Map(nodes.filter((node) => !node.parentId).map((node) => [node.id, revisedLandscapeName(node.data.label)]));
+  const savedNames = new Set(names.values());
+  if (!["1 trigger intake", "5 persist and respond", "trusted server boundary", "semantic vector index"].every((name) => savedNames.has(name))) return null;
+
+  const place = (node: ArchitectureNode, x: number, y: number, width: number, height: number, className: string): ArchitectureNode => ({
+    ...node,
+    position: { x, y },
+    width, height, measured: { width, height },
+    style: { ...node.style, width, height },
+    className,
+  });
+
+  const positioned = nodes.map((node) => {
+    const name = names.get(node.id) ?? "";
+    if (node.data.shape === "legend") {
+      const frame = revisedLandscapeGroups.find((group) => group.label === name)?.frame;
+      if (!frame) return node;
+      const section = place(node, ...frame, "collie-landscape-section revised-landscape-section");
+      return { ...section, style: { ...section.style, zIndex: -1 }, data: { ...node.data, showAreaLabel: true, rotation: 0 } };
+    }
+    if (node.data.shape === "legend-key") {
+      const key = place(node, 54, 14, 1414, 120, "collie-landscape-key");
+      return { ...key, data: { ...node.data, legendOrientation: "horizontal" as const, rotation: 0 } };
+    }
+    const card = revisedLandscapeGroups.find((group) => Object.hasOwn(group.cards, name))?.cards[name];
+    if (!card) return node;
+    const [x, y, width, height = 72] = card;
+    const component = place(node, x - width / 2, y - height / 2, width, height, "collie-landscape-component");
+    return {
+      ...component,
+      data: {
+        ...node.data,
+        titleSize: name.startsWith("supabase jwt sessions") ? 16 : 21,
+        descriptionSize: 14,
+        leftConnectorCount: 2, rightConnectorCount: 2,
+        bottomConnectorCount: name === "supabase storage" ? 4 : 2,
+      },
+    };
+  });
+
+  const routed = new Map<string, number>();
+  return {
+    nodes: synchronizeLegendKey(positioned),
+    edges: edges.map((connector) => {
+      const key = `${names.get(connector.source)}:${names.get(connector.target)}`;
+      const routes = revisedLandscapeRoutes[key];
+      if (!routes) return connector;
+      const index = routed.get(key) ?? 0;
+      routed.set(key, index + 1);
+      const [sourceHandle, targetHandle, joints, label] = routes[index] ?? routes[0];
+      return {
+        ...connector,
+        sourceHandle, targetHandle,
+        style: { ...connector.style, strokeWidth: 2.6 },
+        labelStyle: { ...connector.labelStyle, fontSize: key === "5 persist and respond:trusted server boundary" ? 16 : 17 },
+        labelBgPadding: [4, 2] as [number, number],
+        data: {
+          ...connector.data, bend: undefined, keepLabelSize: true,
+          joints: joints?.map(([x, y]) => ({ x, y })),
+          labelPosition: label && { x: label[0], y: label[1] },
+          labelOrientation: "horizontal",
+        },
+      };
+    }),
+  };
+}
 
 const userFlowNodes: ArchitectureNode[] = [
   n("uf-start", 80, 110, "Start", "Learner opens LemmaAI", "terminal", "play", "emerald"),
@@ -2796,7 +3144,7 @@ function FlowWorkspace({ onGoHome }: { onGoHome: () => void }) {
   const [selectedCommentId, setSelectedCommentId] = useState<string | null>(null);
   const [commentActionsOpen, setCommentActionsOpen] = useState(false);
   const [docsExportOpen, setDocsExportOpen] = useState(false);
-  const [docsExportMode, setDocsExportMode] = useState<DocsExportMode>("readable");
+  const [docsExportMode, setDocsExportMode] = useState<DocsExportMode>("full-design");
   const [docsShowTitles, setDocsShowTitles] = useState(true);
   const [docsShowDescriptions, setDocsShowDescriptions] = useState(true);
   const [docsTitleScale, setDocsTitleScale] = useState(1);
@@ -2868,7 +3216,7 @@ function FlowWorkspace({ onGoHome }: { onGoHome: () => void }) {
   // ungroupNodes even though those useCallback hooks are declared further down.
   const groupNodesRef = useRef<() => void>(() => {});
   const ungroupNodesRef = useRef<(id: string) => void>(() => {});
-  const { fitView, screenToFlowPosition, flowToScreenPosition } = useReactFlow();
+  const { fitView, getViewport, screenToFlowPosition, flowToScreenPosition } = useReactFlow();
   const updateNodeInternals = useUpdateNodeInternals();
   // The active workspace is fixed for the lifetime of this FlowWorkspace
   // mount (the home screen sets it right before opening the workspace),
@@ -4658,7 +5006,7 @@ const persistPageIndex = (
     }
   };
 
-  const setDocsViewportStyles = (viewport: HTMLElement, mode: DocsExportMode) => {
+  const setDocsViewportStyles = (viewport: HTMLElement) => {
     // The simplified document export has no typography mode. Keep the live
     // canvas typography and connector labels untouched; only visibility
     // classes are applied when the user explicitly hides text.
@@ -4995,64 +5343,38 @@ const persistPageIndex = (
     });
   };
 
-  const getDocsLayout = (
-    mode: DocsExportMode,
-    outputScale = 1,
-    manualZoom = docsExportZoom,
-  ) => {
+  const getDocsLayout = (viewport: HTMLElement, mode: DocsExportMode) => {
     const bounds = getNodesBounds(nodes);
-    const cropPadding = mode === "readable" ? 140 : 115;
-    const cropWidth = bounds.width + cropPadding * 2;
-    const cropHeight = bounds.height + cropPadding * 2;
-    const originX = bounds.x - cropPadding;
-    const originY = bounds.y - cropPadding;
-    const portrait = {
-      width: Math.round(2160 * outputScale),
-      height: Math.round(3840 * outputScale),
-      name: "portrait-4k",
-    };
-    const landscape = {
-      width: Math.round(3840 * outputScale),
-      height: Math.round(2160 * outputScale),
-      name: "landscape-4k",
-    };
-    const page = cropHeight > cropWidth ? portrait : landscape;
-    if (mode === "full-design") {
-      // Documentation needs a tightly cropped image that keeps the canvas's
-      // real aspect ratio. A fixed 16:9 frame adds large blank bands around
-      // wide diagrams and makes them awkward to size in Word/Docs. Keep the
-      // longest edge at 4K and derive the other edge proportionally.
-      const longestEdge = Math.round(3840 * outputScale);
-      const tightScale = longestEdge / Math.max(cropWidth, cropHeight);
-      const tightPage = {
-        width: Math.max(1, Math.round(cropWidth * tightScale)),
-        height: Math.max(1, Math.round(cropHeight * tightScale)),
-        name: cropHeight > cropWidth ? "portrait-proportional-4k" : "landscape-proportional-4k",
-      };
-      const renderScale = tightScale * manualZoom;
-      const contentWidth = cropWidth * renderScale;
-      const contentHeight = cropHeight * renderScale;
-      return {
-        page: tightPage,
-        renderScale,
-        translateX: (tightPage.width - contentWidth) / 2 - originX * renderScale,
-        translateY: (tightPage.height - contentHeight) / 2 - originY * renderScale,
-      };
-    }
-    const pageMargin = 55 * outputScale;
-    const fitScale = (page: typeof portrait) =>
-      Math.min(
-        (page.width - pageMargin * 2) / cropWidth,
-        (page.height - pageMargin * 2) / cropHeight,
-      );
-    const renderScale = fitScale(page) * manualZoom;
-    const contentWidth = cropWidth * renderScale;
-    const contentHeight = cropHeight * renderScale;
+    const { zoom } = getViewport();
+    const origin = flowToScreenPosition({ x: 0, y: 0 });
+    let left = bounds.x;
+    let top = bounds.y;
+    let right = bounds.x + bounds.width;
+    let bottom = bounds.y + bounds.height;
+    // A node-only crop misses connectors that loop around the diagram.
+    viewport.querySelectorAll(".edge-visible-path, .edge-label-draggable").forEach((element) => {
+      const rect = element.getBoundingClientRect();
+      if (!rect.width && !rect.height) return;
+      left = Math.min(left, (rect.left - origin.x) / zoom);
+      top = Math.min(top, (rect.top - origin.y) / zoom);
+      right = Math.max(right, (rect.right - origin.x) / zoom);
+      bottom = Math.max(bottom, (rect.bottom - origin.y) / zoom);
+    });
+    const padding = 12;
+    const cropWidth = right - left + 2 * padding;
+    const cropHeight = bottom - top + 2 * padding;
+    const tightScale = 3840 / Math.max(cropWidth, cropHeight);
+    const page = mode === "full-design"
+      ? { width: Math.ceil(cropWidth * tightScale), height: Math.ceil(cropHeight * tightScale) }
+      : docsPaperSizes[mode];
+    const renderScale = mode === "full-design"
+      ? tightScale * docsExportZoom
+      : Math.min(page.width / cropWidth, page.height / cropHeight);
     return {
       page,
       renderScale,
-      translateX: (page.width - contentWidth) / 2 - originX * renderScale,
-      translateY: (page.height - contentHeight) / 2 - originY * renderScale,
+      translateX: (page.width - cropWidth * renderScale) / 2 - (left - padding) * renderScale,
+      translateY: (page.height - cropHeight * renderScale) / 2 - (top - padding) * renderScale,
     };
   };
 
@@ -5103,84 +5425,26 @@ const persistPageIndex = (
     changeDocsInspectZoom(event.deltaY < 0 ? 0.2 : -0.2);
   };
 
-  const exportDocsPng = async (mode: DocsExportMode = docsExportMode) => {
-    if (exporting || nodes.length === 0) return;
+  const exportDocsPng = async () => {
+    const preview = docsPreviewCanvasRef.current;
+    if (exporting || !docsPreviewReady || docsPreviewing || !preview) return;
 
     setExporting(true);
     setExportNotice("Exporting document PNG…");
 
     try {
-      const previewCanvas = docsPreviewCanvasRef.current;
-      let blob: Blob | null = null;
-
-      // 1. If the live preview canvas is ready, export directly from it!
-      // This guarantees 100% pixel-for-pixel identity with what the user sees before exporting.
-      if (previewCanvas && docsPreviewReady && previewCanvas.width > 0 && previewCanvas.height > 0) {
-        blob = await new Promise<Blob | null>((resolve) => {
-          previewCanvas.toBlob((b) => resolve(b), "image/png");
-        });
-      }
-
-      // 2. Fallback: render using the exact same toCanvas pipeline
-      if (!blob) {
-        const viewport = document.querySelector<HTMLElement>(".react-flow__viewport");
-        if (!viewport) throw new Error("Viewport unavailable");
-
-        setSelectedId(null);
-        setSelectedEdgeId(null);
-        setInspectorOpen(false);
-        setNodes((current) => current.map((node) => node.selected ? { ...node, selected: false } : node));
-        setEdges((current) => current.map((edgeItem) => edgeItem.selected ? { ...edgeItem, selected: false } : edgeItem));
-        setDocsViewportStyles(viewport, mode);
-        prepareExportEdgeLabelStyles(viewport, docsEdgeLabelScale);
-
-        try {
-          await document.fonts.ready;
-          await new Promise<void>((resolve) =>
-            requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-          );
-
-          prepareExportSafeSvgPaint(viewport);
-          const { page, renderScale, translateX, translateY } = getDocsLayout(mode);
-
-          const canvas = await toCanvas(viewport, {
-            backgroundColor: "#ffffff",
-            cacheBust: false,
-            pixelRatio: 1,
-            fontEmbedCSS: EMBEDDED_FONTS_CSS,
-            width: page.width,
-            height: page.height,
-            style: {
-              width: `${page.width}px`,
-              height: `${page.height}px`,
-              transformOrigin: "top left",
-              transform: `translate(${translateX}px, ${translateY}px) scale(${renderScale})`,
-              fontFamily: "'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif",
-            },
-            filter: isExportSafeDomNode,
-          });
-          blob = await new Promise<Blob | null>((resolve) => {
-            canvas.toBlob((b) => resolve(b), "image/png");
-          });
-        } finally {
-          clearDocsViewportStyles(viewport);
-        }
-      }
-
+      const blob = await new Promise<Blob | null>((resolve) => preview.toBlob(resolve, "image/png"));
       if (!blob) throw new Error("Document image could not be created");
 
-      const { page } = getDocsLayout(mode);
       const link = document.createElement("a");
       const stamp = new Date().toISOString().slice(0, 10);
-      link.download = `collieai-architecture-docs-${mode}-${page.name}-${stamp}.png`;
+      link.download = `collieai-architecture-docs-${docsExportMode}-${stamp}.png`;
       const downloadUrl = URL.createObjectURL(blob);
       link.href = downloadUrl;
       link.click();
       window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1500);
 
-      setExportNotice(
-        `Exported full design · ${Math.round(docsExportZoom * 100)}% zoom`,
-      );
+      setExportNotice("Document PNG exported");
       setDocsExportOpen(false);
     } catch {
       setExportNotice("Document export could not finish. Try closing other large tabs and export again.");
@@ -5199,6 +5463,7 @@ const persistPageIndex = (
       return;
     }
 
+    setDocsPreviewing(true);
     let cancelled = false;
     const timer = window.setTimeout(() => {
       // Canvas rendering cannot be interrupted safely. Coalesce rapid slider
@@ -5214,21 +5479,19 @@ const persistPageIndex = (
         const viewport = document.querySelector<HTMLElement>(".react-flow__viewport");
         if (!viewport) {
           docsPreviewInFlightRef.current = false;
+          setDocsPreviewReady(false);
+          setDocsPreviewing(false);
           return;
         }
 
-        setDocsPreviewing(true);
-        setDocsViewportStyles(viewport, docsExportMode);
+        setDocsViewportStyles(viewport);
         prepareExportEdgeLabelStyles(viewport, docsEdgeLabelScale);
         try {
           await document.fonts.ready;
           await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
           if (cancelled || renderId !== docsPreviewRenderIdRef.current) return;
 
-          const { page, renderScale, translateX, translateY } = getDocsLayout(
-            docsExportMode,
-            1,
-          );
+          const { page, renderScale, translateX, translateY } = getDocsLayout(viewport, docsExportMode);
           prepareExportSafeSvgPaint(viewport);
           const renderedCanvas = await toCanvas(viewport, {
             backgroundColor: "#ffffff",
@@ -5305,7 +5568,7 @@ const persistPageIndex = (
     setNodes((current) => current.map((node) => node.selected ? { ...node, selected: false } : node));
     setEdges((current) => current.map((edgeItem) => edgeItem.selected ? { ...edgeItem, selected: false } : edgeItem));
 
-    setDocsExportMode("full-design");
+    setDocsExportMode(nodes.some((node) => node.className?.includes("collie-landscape-section")) ? "landscape-letter" : "full-design");
     setDocsShowTitles(true);
     setDocsShowDescriptions(true);
     setDocsTitleScale(1);
@@ -5334,6 +5597,24 @@ const persistPageIndex = (
   };
 
   const applySmartLandscapeLayout = () => {
+    const componentIds = new Set(nodes.filter((node) => !node.parentId).map((node) => node.id));
+    const layout = ["input", "media", "response", "router", "n8n", "tutor", "continue"].every((id) => componentIds.has(id))
+      ? layoutCollieArchitecture(nodes, edges)
+      : layoutRevisedArchitecture(nodes, edges);
+    if (layout) {
+      setNodes(layout.nodes);
+      setEdges(layout.edges);
+    } else {
+      applyAutomaticLandscapeLayout();
+    }
+    setSelectedId(null);
+    setSelectedEdgeId(null);
+    setExportNotice("Smart landscape layout applied.");
+    window.setTimeout(() => setExportNotice(null), 2600);
+    window.setTimeout(() => fitView({ padding: 0.1, duration: 550 }), 30);
+  };
+
+  const applyAutomaticLandscapeLayout = () => {
     const components = nodes.filter(
       (node) => node.data.shape !== "legend" && node.data.shape !== "legend-key",
     );
@@ -5408,11 +5689,6 @@ const persistPageIndex = (
           : edgeItem,
       ),
     );
-    setSelectedId(null);
-    setSelectedEdgeId(null);
-    setExportNotice("Smart landscape layout applied.");
-    window.setTimeout(() => setExportNotice(null), 2600);
-    window.setTimeout(() => fitView({ padding: 0.1, duration: 550 }), 30);
   };
 
   const addNode = () => {
@@ -6448,12 +6724,12 @@ const persistPageIndex = (
             maskColor="rgba(241,245,249,.72)"
           />
           <Controls showInteractive={false} />
-          <Panel position="bottom-center" className="legend">
+          {!nodes.some((node) => node.data.shape === "legend-key") && <Panel position="bottom-center" className="legend">
             <span><i className="legend-swatch cyan" /> Application & services</span>
             <span><i className="legend-swatch violet" /> Intelligence</span>
             <span><i className="legend-swatch amber" /> Decisions</span>
             <span><i className="legend-swatch emerald" /> Outcomes</span>
-          </Panel>
+          </Panel>}
         </ReactFlow>
         {/* ── Multi-select floating action bar ─────────────────────────── */}
         {(() => {
@@ -8776,10 +9052,10 @@ const persistPageIndex = (
                   <div className="docs-preview-head">
                     <div>
                       <span>LIVE PREVIEW</span>
-                      <strong>Original visual design</strong>
+                      <strong>{docsExportMode === "full-design" ? "Tight crop" : docsPaperSizes[docsExportMode].label}</strong>
                     </div>
                     <div className="docs-preview-toolbar">
-                      <small>Export {Math.round(docsExportZoom * 100)}%</small>
+                      {docsExportMode !== "full-design" && <small>Fit to page</small>}
                       <button type="button" aria-label="Zoom preview out" onClick={() => changeDocsInspectZoom(-0.2)} disabled={!docsPreviewReady}>
                         <ZoomOut size={13} />
                       </button>
@@ -8832,6 +9108,22 @@ const persistPageIndex = (
                     <span>CUSTOMIZE</span>
                     <strong>Document appearance</strong>
                   </div>
+                  <label className="docs-range-control docs-paper-control">
+                    <strong>Page format</strong>
+                    <select
+                      value={docsExportMode}
+                      onChange={(event) => {
+                        setDocsPreviewReady(false);
+                        setDocsExportMode(event.target.value as DocsExportMode);
+                        fitDocsPreview();
+                      }}
+                    >
+                      <option value="landscape-letter">Letter landscape</option>
+                      <option value="landscape-a4">A4 landscape</option>
+                      <option value="full-design">Tight crop</option>
+                    </select>
+                    {docsExportMode !== "full-design" && <small>Place the image upright on a landscape page.</small>}
+                  </label>
                   <label className="description-toggle">
                     <span>
                       <strong>Show titles</strong>
@@ -8860,7 +9152,7 @@ const persistPageIndex = (
                     />
                     <i aria-hidden="true" />
                   </label>
-                  <label className="docs-range-control">
+                  {docsExportMode === "full-design" && <label className="docs-range-control">
                     <span>
                       <strong>Export zoom</strong>
                       <output>{Math.round(docsExportZoom * 100)}%</output>
@@ -8874,16 +9166,14 @@ const persistPageIndex = (
                       onChange={(event) => setDocsExportZoom(Number(event.target.value))}
                     />
                     <small>Zoom above 100% may crop the outer edges.</small>
-                  </label>
+                  </label>}
                 </section>
               </div>
               <button
                 className="create-node-submit"
                 type="button"
-                disabled={exporting || !docsPreviewReady}
-                onClick={() => {
-                  void exportDocsPng(docsExportMode);
-                }}
+                disabled={exporting || docsPreviewing || !docsPreviewReady}
+                onClick={() => void exportDocsPng()}
               >
                 {exporting ? <LoaderCircle className="spin" size={16} /> : <Download size={16} />}
                 {exporting ? "Exporting…" : "Export this preview"}

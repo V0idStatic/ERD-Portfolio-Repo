@@ -685,6 +685,35 @@ button { cursor: pointer; }
   height:100%;
 }
 .shape-legend-key.is-wide .legend-key-entry > span { min-width:0; }
+.collie-landscape-section .legend-area-label {
+  top: 12px; left: 16px; padding: 6px 10px; box-shadow: none;
+}
+.collie-landscape-section .legend-area-label strong { font-size: 20px; white-space: normal; }
+.collie-landscape-section .legend-area-label small { display: none; }
+.revised-landscape-section .legend-area-label { top: 9px; gap: 6px; padding: 4px 7px; }
+.revised-landscape-section .legend-area-label strong { font-size: 17px; }
+.revised-landscape-section .legend-area-label > i { width: 10px; height: 10px; }
+.collie-landscape-component .node-inner { padding: 6px 8px; text-align: center; }
+.collie-landscape-component .node-copy strong { line-height: 1.08; }
+.collie-landscape-component .shape-decision .node-inner { padding: 10px 24px; }
+.collie-landscape-component .shape-cloud .node-inner { padding: 28px 14px 22px; }
+.collie-landscape-component .shape-data-store .node-inner { padding: 22px 10px 13px; }
+.collie-landscape-component .node-copy span { color: #425469; }
+.collie-landscape-component .shape-database .erd-table-card header {
+  grid-template-columns: 20px minmax(0, 1fr) auto; gap: 4px; padding: 4px 6px;
+}
+.collie-landscape-component .erd-table-icon { width: 20px; height: 24px; }
+.collie-landscape-component .erd-table-card header button:disabled { display: none; }
+.collie-landscape-component .shape-database .erd-table-card header:only-child { min-height: 100%; }
+.collie-landscape-component .shape-database .erd-table-card header strong { white-space: normal; line-height: 1.05; }
+.collie-landscape-key .legend-key-head { height: 48px; }
+.collie-landscape-key .legend-key-head strong { font-size: 20px; }
+.collie-landscape-key .legend-key-head small { display: none; }
+.collie-landscape-key .legend-key-list { gap: 12px; padding: 10px 16px; }
+.collie-landscape-key .legend-key-entry { gap: 9px; padding: 7px; }
+.collie-landscape-key .legend-key-entry > i { width: 19px; height: 19px; }
+.collie-landscape-key .legend-key-entry strong { font-size: 18px; white-space: normal; }
+.collie-landscape-key .legend-key-entry small { font-size: 12px; color: #52657a; }
 .react-flow__handle {
   width: 8px !important; height: 8px !important; border: 2px solid white !important; background: var(--node) !important;
 }
@@ -738,6 +767,11 @@ button { cursor: pointer; }
   text-overflow:clip !important;
   white-space:nowrap !important;
   overflow-wrap:normal !important;
+}
+.png-export-snapshot .collie-landscape-section .legend-area-label strong,
+.docs-export-snapshot .collie-landscape-key .legend-key-entry strong,
+.png-export-snapshot .collie-landscape-key .legend-key-entry strong {
+  white-space: normal !important;
 }
 
 
@@ -1208,7 +1242,7 @@ button { cursor: pointer; }
   padding:5px 8px; border-radius:999px; color:#087d97; background:#e7f9fc;
   font-size:9px; font-weight:750;
 }
-.docs-preview-toolbar { display:flex; align-items:center; gap:5px; }
+.docs-preview-head .docs-preview-toolbar { display:flex; align-items:center; gap:5px; }
 .docs-preview-toolbar button {
   height:28px; min-width:28px; display:flex; align-items:center; justify-content:center; gap:5px;
   padding:0 7px; border:1px solid #dbe4eb; border-radius:7px; color:#526276; background:#f8fafc;
@@ -1230,6 +1264,7 @@ button { cursor: pointer; }
 .docs-preview-stage.is-draggable:active { cursor:grabbing; }
 .docs-preview-image-shell {
   position:absolute; inset:14px; display:grid; place-items:center; transform-origin:center;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   will-change:transform;
 }
 .docs-preview-image-shell.is-empty { visibility:hidden; }
@@ -1278,6 +1313,10 @@ button { cursor: pointer; }
 .docs-range-control output { color:#087d97; font-size:9px; font-weight:800; }
 .docs-range-control input { width:100%; height:4px; padding:0; border:0; accent-color:#0ea5c6; box-shadow:none; }
 .docs-range-control small { color:#8a97a7; font-size:8.5px; line-height:1.35; }
+.docs-paper-control select {
+  width: 100%; min-height: 34px; padding: 5px 8px; border: 1px solid #d8e1ea;
+  border-radius: 7px; color: #243246; background: #fff; font: inherit;
+}
 .reset-docs-settings {
   margin-top:auto; min-height:35px; display:flex; align-items:center; justify-content:center; gap:7px;
   border:1px solid #dce4eb; border-radius:8px; color:#526276; background:#f8fafc;
